@@ -13,6 +13,7 @@ const App = () => {
   const [weather, setWeather] = useState<CurrentWeather | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [clock, setClock] = useState(new Date());
 
   useEffect(() => {
     const fetchWeather = async () => {
@@ -38,6 +39,14 @@ const App = () => {
 
     fetchWeather();
   }, [coords]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setClock(new Date());
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // Optional: get user location
   const getLocation = () => {
@@ -80,7 +89,15 @@ const App = () => {
           <p>Wind Speed: {weather.windspeed} km/h</p>
           <p>Wind Direction: {weather.winddirection}°</p>
           <p>Weather Code: {weather.weathercode}</p>
-          <p>Time: {new Date(weather.time).toLocaleTimeString()}</p>
+          <p>
+            Real Time:{" "}
+            {clock.toLocaleTimeString("en-GB", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+              hour12: false,
+            })}
+          </p>
         </div>
       )}
     </div>
