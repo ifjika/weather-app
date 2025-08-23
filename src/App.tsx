@@ -1,35 +1,90 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { useState, useEffect } from "react";
 
-function App() {
-  const [count, setCount] = useState(0)
+const App = () => {
+  type CurrentWeather = {
+    temperature: number;
+    windspeed: number;
+    winddirection: number;
+    weathercode: number;
+    time: string;
+  };
+
+  const [coords, setCoords] = useState({ latitude: -6.2, longitude: 106.8 }); // default for Jakarta
+  const [weather, setWeather] = useState<CurrentWeather | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchWeather = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude}&longitude=${coords.longitude}&current_weather=true`;
+        const res = await fetch(url);
+
+        if (!res.ok) throw new Error("Failed to fetch weather data");
+        const data = await res.json();
+        setWeather(data.current_weather);
+      } catch (err: unknown) {
+        if (err instanceof Error) {
+          setError(err.message);
+        } else {
+          setError(String(err));
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchWeather();
+  }, [coords]);
+
+  // Optional: get user location
+  const getLocation = () => {
+    if (!navigator.geolocation) {
+      alert("Geolocation not supported");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+        });
+      },
+      () => {
+        alert("Failed to get location");
+      }
+    );
+  };
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
-}
+    <div className="min-h-screen bg-gradient-to-r from-blue-400 to-cyan-500 flex flex-col items-center justify-center text-white p-4">
+      <h1 className="text-4xl font-bold mb-6">Weather App</h1>
 
-export default App
+      <button
+        onClick={getLocation}
+        className="mb-6 px-4 py-2 bg-white text-blue-600 rounded hover:bg-gray-200 transition"
+      >
+        Get My Location Weather
+      </button>
+
+      {loading && <p>Loading...</p>}
+      {error && <p className="text-red-300">{error}</p>}
+
+      {weather && (
+        <div className="bg-white bg-opacity-20 p-6 rounded-lg shadow-lg text-center w-72">
+          <p className="text-xl font-semibold mb-2">
+            Temperature: {weather.temperature}°C
+          </p>
+          <p>Wind Speed: {weather.windspeed} km/h</p>
+          <p>Wind Direction: {weather.winddirection}°</p>
+          <p>Weather Code: {weather.weathercode}</p>
+          <p>Time: {new Date(weather.time).toLocaleTimeString()}</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;
